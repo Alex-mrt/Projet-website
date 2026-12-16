@@ -1,4 +1,5 @@
 <?php
+/** @var array{id:int, email:string, prenom:string, nom:string} $utilisateur Injecté par index.php après vérification de la connexion. */
 $mesReservations = reservationsUtilisateur((int) $utilisateur['id']);
 $initiales = mb_strtoupper(mb_substr($utilisateur['prenom'], 0, 1) . mb_substr($utilisateur['nom'], 0, 1));
 ?>
@@ -23,7 +24,7 @@ $initiales = mb_strtoupper(mb_substr($utilisateur['prenom'], 0, 1) . mb_substr($
 <?php endif; ?>
 
 <?php foreach ($mesReservations as $r): ?>
-    <?php $c = trouverCreneau($creneaux, $r['creneau_id']); ?>
+    <?php $c = trouverCreneau($r['creneau_id']); ?>
     <?php if ($c === null) continue; ?>
     <div class="carte carte-creneau reveal" data-type="<?= e($c['type']) ?>">
         <div class="date-bloc">

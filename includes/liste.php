@@ -1,6 +1,6 @@
 <?php
-// $type est défini dans la page qui appelle ce fichier :
-//   'tous' / 'cours' / 'pratique'
+/** @var array<int, array{id:string, type:string, date:string, heure:string, organisateur:string, places:int, inscrits:int}> $creneaux Fourni par index.php. */
+/** @var 'tous'|'cours'|'pratique' $type Défini par la page qui inclut cette liste. */
 
 $noms_mois = ['', 'Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin',
               'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'];

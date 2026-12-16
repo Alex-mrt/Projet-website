@@ -4,6 +4,7 @@
 //  Les réglages sont dans config/config.php
 // =====================================================================
 
+/** Envoie un e-mail par SMTP et signale les échecs dans les logs. */
 function envoyerMail(string $destinataire, string $sujet, string $html, string $texte): bool {
     $frontiere = 'bda_' . bin2hex(random_bytes(8));
     $sujetEncode = '=?UTF-8?B?' . base64_encode($sujet) . '?=';
@@ -25,39 +26,6 @@ function envoyerMail(string $destinataire, string $sujet, string $html, string $
     ];
 
     try {
-        if (MAIL_METHODE === 'mail') {
-            return mail($destinataire, $sujetEncode, $corps, implode("\r\n", $entetes), '-f' . MAIL_EXPEDITEUR);
-        }
-        if (MAIL_METHODE === 'resend') {
-            $payload = json_encode([
-                'from' => MAIL_NOM . ' <' . MAIL_EXPEDITEUR . '>',
-                'to' => [$destinataire],
-                'subject' => $sujet,
-                'html' => $html,
-                'text' => $texte,
-            ], JSON_UNESCAPED_UNICODE);
-
-            $context = stream_context_create([
-                'http' => [
-                    'method' => 'POST',
-                    'header' => 'Authorization: Bearer ' . RESEND_API_KEY . "\r\n"
-                              . 'Content-Type: application/json' . "\r\n",
-                    'content' => $payload,
-                    'ignore_errors' => true,
-                    'timeout' => 15,
-                ],
-            ]);
-            $response = @file_get_contents('https://api.resend.com/emails', false, $context);
-
-            $status = 0;
-            if (isset($http_response_header[0]) && preg_match('/\s([0-9]{3})\s/', $http_response_header[0], $match)) {
-                $status = (int) $match[1];
-            }
-            if ($response === false || $status < 200 || $status >= 300) {
-                throw new RuntimeException('Resend a refusé l’e-mail (HTTP ' . $status . ') : ' . (string) $response);
-            }
-            return true;
-        }
         $message = implode("\r\n", array_merge([
             'Date: ' . date('r'),
             'To: <' . $destinataire . '>',
@@ -71,6 +39,7 @@ function envoyerMail(string $destinataire, string $sujet, string $html, string $
     }
 }
 
+/** Envoie un e-mail en dialoguant avec le serveur SMTP configuré. */
 function envoyerSmtp(string $destinataire, string $message): bool {
     $port = (int) SMTP_PORT;
     $hote = ($port === 465 ? 'ssl://' : 'tcp://') . SMTP_HOTE . ':' . $port;
@@ -81,6 +50,7 @@ function envoyerSmtp(string $destinataire, string $message): bool {
     }
     stream_set_timeout($socket, 10);
 
+    // Lit toutes les lignes d'une réponse SMTP, y compris les réponses multilignes.
     $lire = function () use ($socket): string {
         $reponse = '';
         while (($ligne = fgets($socket, 515)) !== false) {
@@ -91,6 +61,7 @@ function envoyerSmtp(string $destinataire, string $message): bool {
         }
         return $reponse;
     };
+    // Envoie une commande et vérifie que le serveur répond avec un code attendu.
     $commande = function (string $cmd, array $codesOk) use ($socket, $lire): string {
         if ($cmd !== '') {
             fwrite($socket, $cmd . "\r\n");
@@ -104,6 +75,7 @@ function envoyerSmtp(string $destinataire, string $message): bool {
 
     $nomMachine = parse_url(APP_URL, PHP_URL_HOST) ?: 'localhost';
 
+    // Négocie la connexion chiffrée avant d'envoyer les identifiants.
     $commande('', [220]);
     $commande('EHLO ' . $nomMachine, [250]);
     if ($port !== 465) {
@@ -120,6 +92,7 @@ function envoyerSmtp(string $destinataire, string $message): bool {
     $commande('RCPT TO:<' . $destinataire . '>', [250, 251]);
     $commande('DATA', [354]);
 
+    // SMTP demande des fins de ligne CRLF et le doublage des lignes commençant par un point.
     $message = preg_replace('/\r?\n/', "\r\n", $message);
     $message = preg_replace('/^\./m', '..', $message);
     $commande($message . "\r\n.", [250]);

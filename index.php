@@ -1,12 +1,13 @@
 <?php
 require __DIR__ . '/config/config.php';
 
-ini_set('display_errors', MODE_DEV ? '1' : '0');
+ini_set('display_errors', '0');
 error_reporting(E_ALL);
 
 require __DIR__ . '/models/models.php';
 require __DIR__ . '/controllers/mail.php';
 require __DIR__ . '/controllers/controllers.php';
+require __DIR__ . '/controllers/admin.php';
 require __DIR__ . '/data/creneaux.php';
 
 envoyerEntetesSecurite();
@@ -14,7 +15,8 @@ demarrerSession();
 
 // Pages publiques / pages réservées aux élèves connectés
 $pagesPubliques = ['home', 'connexion', 'creer-compte', 'verifier'];
-$pagesPrivees   = ['planning', 'cours', 'pratique', 'inscription', 'confirmation', 'compte'];
+$pagesPrivees   = ['planning', 'cours', 'pratique', 'inscription', 'confirmation', 'compte', 'admin'];
+$pagesAvecCreneaux = ['home', 'planning', 'cours', 'pratique', 'inscription', 'confirmation', 'compte', 'admin'];
 
 $page = $_GET['page'] ?? 'home';
 if (!is_string($page) || !in_array($page, array_merge($pagesPubliques, $pagesPrivees), true)) {
@@ -24,7 +26,7 @@ if (!is_string($page) || !in_array($page, array_merge($pagesPubliques, $pagesPri
 try {
     // 1) Formulaires envoyés (POST) → action puis redirection
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-        traiterAction((string) ($_POST['action'] ?? ''), $creneaux, $instruments);
+        traiterAction((string) ($_POST['action'] ?? ''), $instruments);
     }
 
     // 2) Lien de confirmation reçu par e-mail
@@ -41,18 +43,19 @@ try {
         rediriger('index.php?page=planning');
     }
 
-    // 4) Places restantes réelles depuis la base
+    if ($page === 'admin') {
+        exigerAdmin();
+    }
+
+    // 4) Planning et places restantes chargés depuis la base
+    $creneaux = in_array($page, $pagesAvecCreneaux, true) ? listerCreneaux() : [];
     if (in_array($page, $pagesPrivees, true)) {
-        $inscrits = compterInscritsParCreneau();
-        foreach ($creneaux as &$c) {
-            $c['inscrits'] = $inscrits[$c['id']] ?? 0;
-        }
-        unset($c);
         header('Cache-Control: no-store');
     }
 } catch (BaseIndisponible $e) {
     http_response_code(503);
     $utilisateur = null;
+    $creneaux = [];
     $page = 'erreur-db';
 }
 

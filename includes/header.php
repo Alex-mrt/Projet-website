@@ -1,4 +1,7 @@
 <?php
+/** @var string $page Page courante déterminée par index.php. */
+/** @var array{id:int, email:string, prenom:string, nom:string, role:string, verifie_le:?string}|null $utilisateur Compte connecté, injecté par index.php. */
+/** @var array<int, array{type:string, message:string}> $flashs Messages temporaires préparés par index.php. */
 $liens = [
     'home'     => 'Accueil',
     'planning' => 'Planning',
@@ -40,6 +43,9 @@ $liens = [
             <?php endforeach; ?>
 
             <?php if (!empty($utilisateur)): ?>
+                <?php if (($utilisateur['role'] ?? '') === 'admin'): ?>
+                    <a href="index.php?page=admin" class="nav-compte<?= $page === 'admin' ? ' actif' : '' ?>"<?= $page === 'admin' ? ' aria-current="page"' : '' ?>>Administration</a>
+                <?php endif; ?>
                 <a href="index.php?page=compte" class="nav-compte<?= $page === 'compte' ? ' actif' : '' ?>"<?= $page === 'compte' ? ' aria-current="page"' : '' ?>>
                     <span class="mini-avatar" aria-hidden="true"><?= e(mb_strtoupper(mb_substr($utilisateur['prenom'], 0, 1))) ?></span>
                     Mon compte

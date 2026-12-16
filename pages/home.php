@@ -1,4 +1,5 @@
 <?php
+/** @var array<int, array{id:string, type:string, date:string, heure:string, organisateur:string, places:int, inscrits:int}> $creneaux Chargés par index.php depuis la base de données. */
 $nb_cours = 0;
 $nb_pratique = 0;
 foreach ($creneaux as $c) {

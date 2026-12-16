@@ -12,8 +12,22 @@ CREATE TABLE IF NOT EXISTS utilisateurs (
     prenom          VARCHAR(80)  NOT NULL,
     nom             VARCHAR(80)  NOT NULL,
     mot_de_passe    VARCHAR(255) NOT NULL,           -- hash bcrypt/argon2, jamais en clair
+    role            VARCHAR(20)  NOT NULL DEFAULT 'eleve',
     verifie_le      DATETIME     NULL,               -- NULL tant que l'e-mail n'est pas confirmé
     cree_le         DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Créneaux gérés depuis l'administration
+CREATE TABLE IF NOT EXISTS creneaux (
+    id              VARCHAR(40)  PRIMARY KEY,
+    type            VARCHAR(20)  NOT NULL,
+    date            DATE         NOT NULL,
+    heure           TIME         NOT NULL,
+    organisateur    VARCHAR(100) NOT NULL,
+    places          SMALLINT UNSIGNED NOT NULL,
+    cree_le         DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    INDEX (date, heure),
+    INDEX (type, date)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Liens de confirmation d'adresse e-mail
@@ -51,7 +65,7 @@ CREATE TABLE IF NOT EXISTS essais_connexion (
 CREATE TABLE IF NOT EXISTS reservations (
     id              INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     utilisateur_id  INT UNSIGNED NOT NULL,
-    creneau_id      VARCHAR(40)  NOT NULL,           -- ex : 2026-10-06_18:00_cours
+    creneau_id      VARCHAR(40)  NOT NULL,
     classe          VARCHAR(40)  NOT NULL,
     instrument      VARCHAR(40)  NULL,
     cree_le         DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,

@@ -1,6 +1,7 @@
 <?php
+/** @var array{id:int, email:string, prenom:string, nom:string} $utilisateur Injecté par index.php après vérification de la connexion. */
 $id = (string) ($_GET['id'] ?? '');
-$creneau = trouverCreneau($creneaux, $id);
+$creneau = trouverCreneau($id);
 $reservation = null;
 foreach (reservationsUtilisateur((int) $utilisateur['id']) as $r) {
     if ($r['creneau_id'] === $id) {

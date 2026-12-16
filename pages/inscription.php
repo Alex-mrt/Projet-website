@@ -1,6 +1,8 @@
 <?php
+/** @var array{id:int, email:string, prenom:string, nom:string} $utilisateur Injecté par index.php après vérification de la connexion. */
+/** @var string[] $instruments Chargés depuis data/creneaux.php par index.php. */
 $id = (string) ($_GET['id'] ?? '');
-$creneau = trouverCreneau($creneaux, $id);
+$creneau = trouverCreneau($id);
 ?>
 
 <?php if ($creneau === null): ?>
