@@ -215,9 +215,16 @@ function urlRetourSure(?string $retour): string {
 // ---------- VALIDATION ----------
 
 function emailEcoleValide(string $email): bool {
-    return filter_var($email, FILTER_VALIDATE_EMAIL) !== false
-        && str_ends_with($email, '@' . DOMAINE_AUTORISE)
-        && strlen($email) <= 190;
+    if (filter_var($email, FILTER_VALIDATE_EMAIL) === false || strlen($email) > 190) {
+        return false;
+    }
+
+    foreach (DOMAINES_AUTORISES as $domaine) {
+        if (str_ends_with($email, '@' . $domaine)) {
+            return true;
+        }
+    }
+    return false;
 }
 
 function texteValide(string $texte, int $max): bool {
@@ -265,7 +272,7 @@ function traiterAction(string $action, array $creneaux, array $instruments): voi
             if (!texteValide($prenom, 80) || !texteValide($nom, 80)) {
                 $erreur = 'Merci d\'indiquer ton prénom et ton nom.';
             } elseif (!emailEcoleValide($email)) {
-                $erreur = 'Utilise ton adresse de l\'école (@' . DOMAINE_AUTORISE . ').';
+                $erreur = 'Utilise une adresse @isen-ouest.yncrea.fr ou @gmail.com.';
             } elseif (strlen($mdp) < 8 || strlen($mdp) > 72) {
                 $erreur = 'Ton mot de passe doit contenir entre 8 et 72 caractères.';
             } elseif (!hash_equals($mdp, $mdp2)) {

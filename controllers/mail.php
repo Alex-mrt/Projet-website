@@ -28,6 +28,36 @@ function envoyerMail(string $destinataire, string $sujet, string $html, string $
         if (MAIL_METHODE === 'mail') {
             return mail($destinataire, $sujetEncode, $corps, implode("\r\n", $entetes), '-f' . MAIL_EXPEDITEUR);
         }
+        if (MAIL_METHODE === 'resend') {
+            $payload = json_encode([
+                'from' => MAIL_NOM . ' <' . MAIL_EXPEDITEUR . '>',
+                'to' => [$destinataire],
+                'subject' => $sujet,
+                'html' => $html,
+                'text' => $texte,
+            ], JSON_UNESCAPED_UNICODE);
+
+            $context = stream_context_create([
+                'http' => [
+                    'method' => 'POST',
+                    'header' => 'Authorization: Bearer ' . RESEND_API_KEY . "\r\n"
+                              . 'Content-Type: application/json' . "\r\n",
+                    'content' => $payload,
+                    'ignore_errors' => true,
+                    'timeout' => 15,
+                ],
+            ]);
+            $response = @file_get_contents('https://api.resend.com/emails', false, $context);
+
+            $status = 0;
+            if (isset($http_response_header[0]) && preg_match('/\s([0-9]{3})\s/', $http_response_header[0], $match)) {
+                $status = (int) $match[1];
+            }
+            if ($response === false || $status < 200 || $status >= 300) {
+                throw new RuntimeException('Resend a refusé l’e-mail (HTTP ' . $status . ') : ' . (string) $response);
+            }
+            return true;
+        }
         $message = implode("\r\n", array_merge([
             'Date: ' . date('r'),
             'To: <' . $destinataire . '>',
